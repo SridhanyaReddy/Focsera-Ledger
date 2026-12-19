@@ -4,6 +4,7 @@ import {
   Plus,
   Search,
   Filter,
+  Pencil,
   Trash2,
   Calendar,
   Building,
@@ -46,6 +47,7 @@ export default function ExpensesPage() {
 
   // Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     category: 'Operations',
@@ -102,6 +104,40 @@ export default function ExpensesPage() {
     fetchExpenses();
   };
 
+  const resetForm = () => {
+    setEditingExpense(null);
+    setFormData({
+      category: 'Operations',
+      division: '',
+      project: '',
+      vendor: '',
+      amount: '',
+      expenseDate: new Date().toISOString().slice(0, 10),
+      paymentMethod: 'Bank Transfer',
+      referenceNumber: '',
+      description: '',
+      notes: '',
+    });
+  };
+
+  const openEditModal = (exp, e) => {
+    e.stopPropagation();
+    setEditingExpense(exp);
+    setFormData({
+      category: exp.category || 'Operations',
+      division: exp.division?._id || exp.division || '',
+      project: exp.project?._id || exp.project || '',
+      vendor: exp.vendor || '',
+      amount: exp.amount ?? '',
+      expenseDate: exp.expenseDate ? new Date(exp.expenseDate).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
+      paymentMethod: exp.paymentMethod || 'Bank Transfer',
+      referenceNumber: exp.referenceNumber || '',
+      description: exp.description || '',
+      notes: exp.notes || '',
+    });
+    setIsModalOpen(true);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.amount || Number(formData.amount) <= 0) {
@@ -109,26 +145,17 @@ export default function ExpensesPage() {
     }
     setSaving(true);
     try {
-      const res = await api.post('/expenses', formData);
+      const res = editingExpense
+        ? await api.put(`/expenses/${editingExpense._id}`, formData)
+        : await api.post('/expenses', formData);
       if (res.data.success) {
-        success('Expense recorded successfully');
+        success(editingExpense ? 'Expense updated successfully' : 'Expense recorded successfully');
         setIsModalOpen(false);
-        setFormData({
-          category: 'Operations',
-          division: '',
-          project: '',
-          vendor: '',
-          amount: '',
-          expenseDate: new Date().toISOString().slice(0, 10),
-          paymentMethod: 'Bank Transfer',
-          referenceNumber: '',
-          description: '',
-          notes: '',
-        });
+        resetForm();
         fetchExpenses();
       }
     } catch (err) {
-      error(err.response?.data?.message || 'Failed to record expense');
+      error(err.response?.data?.message || 'Failed to save expense');
     } finally {
       setSaving(false);
     }
@@ -294,13 +321,22 @@ export default function ExpensesPage() {
                     {formatINR(exp.amount)}
                   </td>
                   <td className="py-3.5 px-4 text-center">
-                    <button
-                      onClick={(e) => handleDelete(exp._id, e)}
-                      className="p-1.5 text-[#697586] hover:text-[#B84B4B] hover:bg-[#FDEFEF] rounded transition-colors"
-                      title="Delete expense record"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        onClick={(e) => openEditModal(exp, e)}
+                        className="p-1.5 text-[#697586] hover:text-[#2F5597] hover:bg-[#EEF2F8] rounded transition-colors"
+                        title="Edit expense record"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={(e) => handleDelete(exp._id, e)}
+                        className="p-1.5 text-[#697586] hover:text-[#B84B4B] hover:bg-[#FDEFEF] rounded transition-colors"
+                        title="Delete expense record"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -320,8 +356,11 @@ export default function ExpensesPage() {
       {/* Record Expense Modal */}
       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="Record Corporate Expense"
+        onClose={() => {
+          setIsModalOpen(false);
+          resetForm();
+        }}
+        title={editingExpense ? 'Edit Expense' : 'Record Corporate Expense'}
         maxWidth="max-w-xl"
       >
         <form onSubmit={handleSubmit} className="space-y-4">

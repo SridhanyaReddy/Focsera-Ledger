@@ -115,6 +115,62 @@ router.post('/', requireAdmin, async (req, res) => {
   }
 });
 
+// PUT update expense
+router.put('/:id', requireAdmin, async (req, res) => {
+  try {
+    const {
+      category,
+      division,
+      project,
+      vendor,
+      amount,
+      expenseDate,
+      paymentMethod,
+      referenceNumber,
+      description,
+      notes,
+      status,
+    } = req.body;
+
+    if (!amount || Number(amount) <= 0) {
+      return res.status(400).json({ success: false, message: 'Valid expense amount is required' });
+    }
+
+    const updated = await Expense.findByIdAndUpdate(
+      req.params.id,
+      {
+        category: category || 'Operations',
+        division: division || null,
+        project: project || null,
+        vendor: vendor || 'General Vendor',
+        amount: Number(amount),
+        expenseDate: expenseDate ? new Date(expenseDate) : new Date(),
+        paymentMethod: paymentMethod || 'Bank Transfer',
+        referenceNumber: referenceNumber || '',
+        description: description || '',
+        notes: notes || '',
+        status: status || 'Paid',
+      },
+      { new: true }
+    )
+      .populate('division', 'name')
+      .populate('project', 'name projectId');
+
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Expense not found' });
+    }
+
+    return res.json({
+      success: true,
+      message: 'Expense updated successfully',
+      data: updated,
+    });
+  } catch (err) {
+    console.error('Error updating expense:', err);
+    return res.status(500).json({ success: false, message: 'Server error updating expense' });
+  }
+});
+
 // DELETE expense
 router.delete('/:id', requireAdmin, async (req, res) => {
   try {
