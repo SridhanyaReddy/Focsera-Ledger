@@ -14,10 +14,8 @@ const roleSchema = new mongoose.Schema(
       trim: true,
     },
     permissions: {
-      view: { type: Boolean, default: true },
-      create: { type: Boolean, default: false },
-      edit: { type: Boolean, default: false },
-      delete: { type: Boolean, default: false },
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
     },
   },
   { timestamps: true }

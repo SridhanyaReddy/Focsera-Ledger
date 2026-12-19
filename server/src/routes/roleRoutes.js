@@ -32,12 +32,7 @@ router.post('/', async (req, res) => {
     const role = await Role.create({
       name: name.trim(),
       description: description?.trim() || '',
-      permissions: {
-        view: permissions?.view !== false,
-        create: Boolean(permissions?.create),
-        edit: Boolean(permissions?.edit),
-        delete: Boolean(permissions?.delete),
-      },
+      permissions: permissions || {},
     });
     return res.status(201).json({ success: true, message: 'Role created', data: role });
   } catch (err) {
@@ -54,12 +49,7 @@ router.put('/:id', async (req, res) => {
       {
         ...(name ? { name: name.trim() } : {}),
         description: description?.trim() || '',
-        permissions: {
-          view: permissions?.view !== false,
-          create: Boolean(permissions?.create),
-          edit: Boolean(permissions?.edit),
-          delete: Boolean(permissions?.delete),
-        },
+        permissions: permissions || {},
       },
       { new: true }
     );

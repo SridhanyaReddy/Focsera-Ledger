@@ -4,6 +4,31 @@ import api from '../../api';
 import Modal from '../common/Modal';
 import { useToast } from '../../context/ToastContext';
 
+const PERMISSION_TABS = [
+  { key: 'clients', label: 'Clients' },
+  { key: 'projects', label: 'Projects' },
+  { key: 'followups', label: 'Follow-ups & Meetings' },
+  { key: 'todos', label: 'To-Do List' },
+  { key: 'services', label: 'Services' },
+  { key: 'quotations', label: 'Quotations' },
+  { key: 'invoices', label: 'Invoices' },
+  { key: 'payments', label: 'Payments & Receipts' },
+  { key: 'expenses', label: 'Expenses' },
+  { key: 'ledger', label: 'Client Ledger' },
+  { key: 'transactions', label: 'Transactions' },
+  { key: 'reports', label: 'Financial Reports' },
+  { key: 'audits', label: 'System Audits' },
+  { key: 'settings', label: 'Settings' },
+];
+
+const buildDefaultPermissions = () => {
+  const perms = {};
+  PERMISSION_TABS.forEach((t) => {
+    perms[t.key] = { view: false, create: false, edit: false, delete: false };
+  });
+  return perms;
+};
+
 export default function RolesUsersTab() {
   const { success, error } = useToast();
   const [roles, setRoles] = useState([]);
@@ -16,7 +41,7 @@ export default function RolesUsersTab() {
   const [roleForm, setRoleForm] = useState({
     name: '',
     description: '',
-    permissions: { view: true, create: false, edit: false, delete: false },
+    permissions: buildDefaultPermissions(),
   });
 
   // User modal
@@ -63,7 +88,7 @@ export default function RolesUsersTab() {
         setRoleForm({
           name: '',
           description: '',
-          permissions: { view: true, create: false, edit: false, delete: false },
+          permissions: buildDefaultPermissions(),
         });
         fetchAll();
       }
@@ -133,8 +158,18 @@ export default function RolesUsersTab() {
       success('User deleted');
       fetchAll();
     } catch (err) {
-      error(err.response?.data?.message || 'Failed to delete user');
+      error('Failed to delete user');
     }
+  };
+
+  const summarizePermissions = (perms) => {
+    if (!perms) return 'No permissions';
+    const enabledTabs = PERMISSION_TABS.filter((t) => {
+      const p = perms[t.key];
+      return p && (p.view || p.create || p.edit || p.delete);
+    });
+    if (enabledTabs.length === 0) return 'No permissions';
+    return enabledTabs.map((t) => t.label).join(', ');
   };
 
   if (loading) {
@@ -151,7 +186,7 @@ export default function RolesUsersTab() {
               <Shield className="w-4 h-4 text-[#52799D]" /> Roles & Permissions
             </h3>
             <p className="text-xs text-[#697586] mt-0.5">
-              Define what each role can view, record/create, edit, or delete.
+              Define per-tab permissions (View, Create / Record, Edit, Delete) for each role.
             </p>
           </div>
           <button
@@ -160,7 +195,7 @@ export default function RolesUsersTab() {
               setRoleForm({
                 name: '',
                 description: '',
-                permissions: { view: true, create: false, edit: false, delete: false },
+                permissions: buildDefaultPermissions(),
               });
               setRoleModalOpen(true);
             }}
@@ -179,30 +214,28 @@ export default function RolesUsersTab() {
                 <div>
                   <div className="text-xs font-semibold text-[#182333]">{r.name}</div>
                   <div className="text-[11px] text-[#697586] mt-0.5">
-                    Permissions:{' '}
-                    {[
-                      r.permissions?.view && 'View',
-                      r.permissions?.create && 'Create/Record',
-                      r.permissions?.edit && 'Edit',
-                      r.permissions?.delete && 'Delete',
-                    ]
-                      .filter(Boolean)
-                      .join(', ') || 'None'}
+                    Access: {summarizePermissions(r.permissions)}
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => {
                       setEditingRole(r);
+                      const merged = buildDefaultPermissions();
+                      PERMISSION_TABS.forEach((t) => {
+                        if (r.permissions?.[t.key]) {
+                          merged[t.key] = {
+                            view: Boolean(r.permissions[t.key].view),
+                            create: Boolean(r.permissions[t.key].create),
+                            edit: Boolean(r.permissions[t.key].edit),
+                            delete: Boolean(r.permissions[t.key].delete),
+                          };
+                        }
+                      });
                       setRoleForm({
                         name: r.name,
                         description: r.description || '',
-                        permissions: {
-                          view: r.permissions?.view !== false,
-                          create: Boolean(r.permissions?.create),
-                          edit: Boolean(r.permissions?.edit),
-                          delete: Boolean(r.permissions?.delete),
-                        },
+                        permissions: merged,
                       });
                       setRoleModalOpen(true);
                     }}
@@ -260,7 +293,7 @@ export default function RolesUsersTab() {
                     onChange={(e) => handleChangeUserRole(u._id, e.target.value)}
                     className="px-2 py-1 border border-[#D4DEE9] rounded text-xs text-[#182333]"
                   >
-                    <option value="">No Role (View Only)</option>
+                    <option value="">No Role (Restricted)</option>
                     {roles.map((r) => (
                       <option key={r._id} value={r._id}>
                         {r.name}
@@ -293,12 +326,12 @@ export default function RolesUsersTab() {
         </div>
       </div>
 
-      {/* Role Modal */}
+      {/* Role Modal with Per-Tab Permission Matrix */}
       <Modal
         isOpen={roleModalOpen}
         onClose={() => setRoleModalOpen(false)}
         title={editingRole ? 'Edit Role' : 'Create Role'}
-        maxWidth="max-w-md"
+        maxWidth="max-w-2xl"
       >
         <form onSubmit={handleSaveRole} className="space-y-4">
           <div>
@@ -313,28 +346,54 @@ export default function RolesUsersTab() {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#182333] mb-2">Permissions</label>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              {[
-                ['view', 'View'],
-                ['create', 'Create / Record'],
-                ['edit', 'Edit'],
-                ['delete', 'Delete'],
-              ].map(([key, label]) => (
-                <label key={key} className="flex items-center gap-2 p-2 border border-[#EAEEF4] rounded-lg cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={roleForm.permissions[key]}
-                    onChange={(e) =>
-                      setRoleForm({
-                        ...roleForm,
-                        permissions: { ...roleForm.permissions, [key]: e.target.checked },
-                      })
-                    }
-                  />
-                  <span>{label}</span>
-                </label>
-              ))}
+            <label className="block text-xs font-medium text-[#182333] mb-2">Tab Permissions</label>
+            <div className="max-h-72 overflow-y-auto border border-[#EAEEF4] rounded-lg">
+              <table className="w-full text-xs">
+                <thead className="bg-[#F4F7FA] text-[#697586] sticky top-0">
+                  <tr>
+                    <th className="text-left px-3 py-2 font-semibold">Tab</th>
+                    <th className="text-center px-2 py-2 font-semibold">View</th>
+                    <th className="text-center px-2 py-2 font-semibold">Create / Record</th>
+                    <th className="text-center px-2 py-2 font-semibold">Edit</th>
+                    <th className="text-center px-2 py-2 font-semibold">Delete</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EAEEF4]">
+                  {PERMISSION_TABS.map((tab) => {
+                    const tabPerms = roleForm.permissions[tab.key] || {
+                      view: false,
+                      create: false,
+                      edit: false,
+                      delete: false,
+                    };
+                    return (
+                      <tr key={tab.key} className="hover:bg-[#F9FBFD]">
+                        <td className="px-3 py-2 font-medium text-[#182333]">{tab.label}</td>
+                        {['view', 'create', 'edit', 'delete'].map((action) => (
+                          <td key={action} className="text-center px-2 py-2">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(tabPerms[action])}
+                              onChange={(e) =>
+                                setRoleForm({
+                                  ...roleForm,
+                                  permissions: {
+                                    ...roleForm.permissions,
+                                    [tab.key]: {
+                                      ...tabPerms,
+                                      [action]: e.target.checked,
+                                    },
+                                  },
+                                })
+                              }
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -387,7 +446,7 @@ export default function RolesUsersTab() {
               onChange={(e) => setUserForm({ ...userForm, customRole: e.target.value })}
               className="w-full px-3 py-2 border border-[#D4DEE9] rounded-lg text-xs"
             >
-              <option value="">No Role (View Only)</option>
+              <option value="">No Role (Restricted)</option>
               {roles.map((r) => (
                 <option key={r._id} value={r._id}>
                   {r.name}

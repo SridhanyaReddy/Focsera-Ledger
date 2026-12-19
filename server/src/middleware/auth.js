@@ -42,25 +42,43 @@ export async function requireAdmin(req, res, next) {
       });
     }
 
-    // Resolve permissions: ADMIN has full access; custom roles use their assigned permissions
+    // Resolve permissions: ADMIN has full access; custom roles use their assigned per-tab permissions
     const isSuperAdmin = admin.role === 'ADMIN';
-    const perms = isSuperAdmin
-      ? { view: true, create: true, edit: true, delete: true }
-      : admin.customRole?.permissions || { view: true, create: false, edit: false, delete: false };
+    const perms = isSuperAdmin ? null : admin.customRole?.permissions || {};
 
     if (!isSuperAdmin && !req.originalUrl.startsWith('/api/auth')) {
-      const method = req.method.toUpperCase();
-      if (method === 'GET' && !perms.view) {
-        return res.status(403).json({ success: false, message: 'Permission denied: View access required.' });
-      }
-      if (method === 'POST' && !perms.create) {
-        return res.status(403).json({ success: false, message: 'Permission denied: Create/Record access required.' });
-      }
-      if ((method === 'PUT' || method === 'PATCH') && !perms.edit) {
-        return res.status(403).json({ success: false, message: 'Permission denied: Edit access required.' });
-      }
-      if (method === 'DELETE' && !perms.delete) {
-        return res.status(403).json({ success: false, message: 'Permission denied: Delete access required.' });
+      const url = req.originalUrl.toLowerCase();
+      let moduleKey = null;
+      if (url.startsWith('/api/clients')) moduleKey = 'clients';
+      else if (url.startsWith('/api/projects')) moduleKey = 'projects';
+      else if (url.startsWith('/api/followups')) moduleKey = 'followups';
+      else if (url.startsWith('/api/todos')) moduleKey = 'todos';
+      else if (url.startsWith('/api/services')) moduleKey = 'services';
+      else if (url.startsWith('/api/quotations')) moduleKey = 'quotations';
+      else if (url.startsWith('/api/invoices')) moduleKey = 'invoices';
+      else if (url.startsWith('/api/payments')) moduleKey = 'payments';
+      else if (url.startsWith('/api/expenses')) moduleKey = 'expenses';
+      else if (url.startsWith('/api/ledger')) moduleKey = 'ledger';
+      else if (url.startsWith('/api/transactions')) moduleKey = 'transactions';
+      else if (url.startsWith('/api/reports')) moduleKey = 'reports';
+      else if (url.startsWith('/api/audits')) moduleKey = 'audits';
+      else if (url.startsWith('/api/company') || url.startsWith('/api/divisions')) moduleKey = 'settings';
+
+      if (moduleKey) {
+        const modPerms = perms[moduleKey] || {};
+        const method = req.method.toUpperCase();
+        if (method === 'GET' && !modPerms.view) {
+          return res.status(403).json({ success: false, message: `Permission denied: View access required for ${moduleKey}.` });
+        }
+        if (method === 'POST' && !modPerms.create) {
+          return res.status(403).json({ success: false, message: `Permission denied: Create/Record access required for ${moduleKey}.` });
+        }
+        if ((method === 'PUT' || method === 'PATCH') && !modPerms.edit) {
+          return res.status(403).json({ success: false, message: `Permission denied: Edit access required for ${moduleKey}.` });
+        }
+        if (method === 'DELETE' && !modPerms.delete) {
+          return res.status(403).json({ success: false, message: `Permission denied: Delete access required for ${moduleKey}.` });
+        }
       }
     }
 
