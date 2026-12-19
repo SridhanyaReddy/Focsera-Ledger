@@ -8,7 +8,7 @@ export function signToken(admin) {
     {
       id: admin._id,
       email: admin.email,
-      role: 'ADMIN',
+      role: admin.role || 'ADMIN',
     },
     JWT_SECRET,
     { expiresIn: '7d' }
@@ -34,22 +34,38 @@ export async function requireAdmin(req, res, next) {
 
     const decoded = jwt.verify(token, JWT_SECRET);
 
-    if (decoded.role !== 'ADMIN') {
-      return res.status(403).json({
+    const admin = await Admin.findById(decoded.id).select('-passwordHash').populate('customRole');
+    if (!admin || admin.isActive === false) {
+      return res.status(401).json({
         success: false,
-        message: 'Forbidden. Admin privileges required.',
+        message: 'Account not found or deactivated.',
       });
     }
 
-    const admin = await Admin.findById(decoded.id).select('-passwordHash');
-    if (!admin) {
-      return res.status(401).json({
-        success: false,
-        message: 'Admin account not found or deactivated.',
-      });
+    // Resolve permissions: ADMIN has full access; custom roles use their assigned permissions
+    const isSuperAdmin = admin.role === 'ADMIN';
+    const perms = isSuperAdmin
+      ? { view: true, create: true, edit: true, delete: true }
+      : admin.customRole?.permissions || { view: true, create: false, edit: false, delete: false };
+
+    if (!isSuperAdmin && !req.originalUrl.startsWith('/api/auth')) {
+      const method = req.method.toUpperCase();
+      if (method === 'GET' && !perms.view) {
+        return res.status(403).json({ success: false, message: 'Permission denied: View access required.' });
+      }
+      if (method === 'POST' && !perms.create) {
+        return res.status(403).json({ success: false, message: 'Permission denied: Create/Record access required.' });
+      }
+      if ((method === 'PUT' || method === 'PATCH') && !perms.edit) {
+        return res.status(403).json({ success: false, message: 'Permission denied: Edit access required.' });
+      }
+      if (method === 'DELETE' && !perms.delete) {
+        return res.status(403).json({ success: false, message: 'Permission denied: Delete access required.' });
+      }
     }
 
     req.admin = admin;
+    req.permissions = perms;
     next();
   } catch (err) {
     return res.status(401).json({
@@ -57,5 +73,15 @@ export async function requireAdmin(req, res, next) {
       message: 'Invalid or expired session. Please log in again.',
     });
   }
+}
+
+export function requireSuperAdmin(req, res, next) {
+  if (!req.admin || req.admin.role !== 'ADMIN') {
+    return res.status(403).json({
+      success: false,
+      message: 'Forbidden. Only the Admin can manage roles, users, and passwords.',
+    });
+  }
+  next();
 }
 

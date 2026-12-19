@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import api from '../../api';
 import Modal from '../../components/common/Modal';
+import RolesUsersTab from '../../components/settings/RolesUsersTab';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 
@@ -314,6 +315,20 @@ export default function SettingsPage() {
           <Download className="w-3.5 h-3.5" />
           <span>Database Backup</span>
         </button>
+
+        {admin?.role === 'ADMIN' && (
+          <button
+            onClick={() => setActiveTab('roles')}
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors ${
+              activeTab === 'roles'
+                ? 'bg-focsera-600 text-white'
+                : 'text-slate-600 hover:text-slate-900 bg-slate-50'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Roles & Users</span>
+          </button>
+        )}
       </div>
 
       {/* Tab 1: Company Profile */}
@@ -719,6 +734,8 @@ export default function SettingsPage() {
       )}
 
       {/* Tab 6: Backup & Export */}
+      {activeTab === 'roles' && admin?.role === 'ADMIN' && <RolesUsersTab />}
+
       {activeTab === 'backup' && (
         <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-sm space-y-4 text-xs max-w-xl">
           <div>

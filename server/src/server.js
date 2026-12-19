@@ -26,6 +26,7 @@ import expenseRoutes from './routes/expenseRoutes.js';
 import auditRoutes from './routes/auditRoutes.js';
 import followUpRoutes from './routes/followUpRoutes.js';
 import todoRoutes from './routes/todoRoutes.js';
+import roleRoutes from './routes/roleRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -79,6 +80,7 @@ app.use('/api/expenses', expenseRoutes);
 app.use('/api/audits', auditRoutes);
 app.use('/api/followups', followUpRoutes);
 app.use('/api/todos', todoRoutes);
+app.use('/api/roles', roleRoutes);
 
 // Serve static frontend build if present
 const clientDistPath = path.resolve(__dirname, '../../client/dist');

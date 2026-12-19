@@ -22,8 +22,16 @@ const adminSchema = new mongoose.Schema(
     role: {
       type: String,
       default: 'ADMIN',
-      enum: ['ADMIN'], // Strictly one role: ADMIN
-      immutable: true,
+      trim: true,
+    },
+    customRole: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Role',
+      default: null,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
     },
     resetPasswordToken: String,
     resetPasswordExpires: Date,
