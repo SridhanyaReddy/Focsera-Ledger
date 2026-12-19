@@ -102,6 +102,41 @@ router.patch('/:id/toggle', requireAdmin, async (req, res) => {
   }
 });
 
+// PUT update todo
+router.put('/:id', requireAdmin, async (req, res) => {
+  try {
+    const { title, dueDate, priority, assignedTo, category } = req.body;
+    if (!title || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Task title is required' });
+    }
+
+    const updated = await Todo.findByIdAndUpdate(
+      req.params.id,
+      {
+        title: title.trim(),
+        dueDate: dueDate ? new Date(dueDate) : null,
+        priority: priority || 'Medium',
+        assignedTo: assignedTo || 'Admin',
+        category: category || 'General',
+      },
+      { new: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Task not found' });
+    }
+
+    return res.json({
+      success: true,
+      message: 'Task updated successfully',
+      data: updated,
+    });
+  } catch (err) {
+    console.error('Error updating todo:', err);
+    return res.status(500).json({ success: false, message: 'Server error updating todo' });
+  }
+});
+
 // DELETE todo
 router.delete('/:id', requireAdmin, async (req, res) => {
   try {

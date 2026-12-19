@@ -6,6 +6,7 @@ import {
   Briefcase,
   Users,
   Calendar,
+  Pencil,
   Trash2,
 } from 'lucide-react';
 import api from '../../api';
@@ -26,6 +27,7 @@ export default function FollowUpsPage() {
 
   // Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     project: '',
@@ -76,6 +78,17 @@ export default function FollowUpsPage() {
     fetchFollowUps();
   };
 
+  const openEditModal = (item, e) => {
+    e.stopPropagation();
+    setEditingItem(item);
+    setFormData({
+      project: item.project?._id || item.project || projects[0]?._id || '',
+      meetingDate: item.meetingDate ? new Date(item.meetingDate).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
+      notes: item.notes || '',
+    });
+    setIsModalOpen(true);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.project || !formData.notes.trim()) {
@@ -85,15 +98,18 @@ export default function FollowUpsPage() {
     try {
       const payload = {
         project: formData.project,
-        title: 'Project Discussion & Followup',
+        title: editingItem?.title || 'Project Discussion & Followup',
         meetingDate: formData.meetingDate,
         notes: formData.notes.trim(),
       };
 
-      const res = await api.post('/followups', payload);
+      const res = editingItem
+        ? await api.put(`/followups/${editingItem._id}`, payload)
+        : await api.post('/followups', payload);
       if (res.data.success) {
-        success('Follow-up recorded');
+        success(editingItem ? 'Follow-up updated' : 'Follow-up recorded');
         setIsModalOpen(false);
+        setEditingItem(null);
         setFormData({
           project: projects[0]?._id || '',
           meetingDate: new Date().toISOString().slice(0, 10),
@@ -202,6 +218,13 @@ export default function FollowUpsPage() {
                   {formatDate(item.meetingDate)}
                 </span>
                 <button
+                  onClick={(e) => openEditModal(item, e)}
+                  className="p-1 text-[#697586] hover:text-[#2F5597] hover:bg-[#EEF2F8] rounded transition-colors"
+                  title="Edit follow-up"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+                <button
                   onClick={(e) => handleDelete(item._id, e)}
                   className="p-1 text-[#697586] hover:text-[#B84B4B] hover:bg-[#FDEFEF] rounded transition-colors"
                   title="Delete follow-up"
@@ -227,11 +250,14 @@ export default function FollowUpsPage() {
         )}
       </div>
 
-      {/* Add Follow-up Modal */}
+      {/* Add/Edit Follow-up Modal */}
       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="Add Follow-up"
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditingItem(null);
+        }}
+        title={editingItem ? 'Edit Follow-up' : 'Add Follow-up'}
         maxWidth="max-w-lg"
       >
         <form onSubmit={handleSubmit} className="space-y-4">

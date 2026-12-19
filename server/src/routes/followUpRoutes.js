@@ -105,6 +105,54 @@ router.post('/', requireAdmin, async (req, res) => {
   }
 });
 
+// PUT update follow-up
+router.put('/:id', requireAdmin, async (req, res) => {
+  try {
+    const {
+      project,
+      title,
+      type,
+      meetingDate,
+      handlerName,
+      notes,
+      actionItems,
+      nextFollowUpDate,
+      status,
+    } = req.body;
+
+    const updated = await FollowUp.findByIdAndUpdate(
+      req.params.id,
+      {
+        ...(project ? { project } : {}),
+        title,
+        type: type || 'Meeting',
+        meetingDate: meetingDate ? new Date(meetingDate) : new Date(),
+        handlerName: handlerName || 'Project Lead',
+        notes,
+        actionItems: actionItems || '',
+        nextFollowUpDate: nextFollowUpDate ? new Date(nextFollowUpDate) : null,
+        status: status || 'Completed',
+      },
+      { new: true }
+    )
+      .populate('project', 'name projectId')
+      .populate('client', 'name');
+
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Follow-up not found' });
+    }
+
+    return res.json({
+      success: true,
+      message: 'Follow-up updated successfully',
+      data: updated,
+    });
+  } catch (err) {
+    console.error('Error updating follow-up:', err);
+    return res.status(500).json({ success: false, message: 'Server error updating follow-up' });
+  }
+});
+
 // DELETE follow-up
 router.delete('/:id', requireAdmin, async (req, res) => {
   try {

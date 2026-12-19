@@ -3,6 +3,7 @@ import {
   CheckSquare,
   Square,
   Plus,
+  Pencil,
   Trash2,
   Calendar,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ export default function TodoPage() {
 
   // Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingTodo, setEditingTodo] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
@@ -67,6 +69,16 @@ export default function TodoPage() {
     }
   };
 
+  const openEditModal = (todo, e) => {
+    e.stopPropagation();
+    setEditingTodo(todo);
+    setFormData({
+      title: todo.title || '',
+      dueDate: todo.dueDate ? new Date(todo.dueDate).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
+    });
+    setIsModalOpen(true);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.title.trim()) {
@@ -74,13 +86,17 @@ export default function TodoPage() {
     }
     setSaving(true);
     try {
-      const res = await api.post('/todos', {
+      const payload = {
         title: formData.title.trim(),
         dueDate: formData.dueDate || new Date(),
-      });
+      };
+      const res = editingTodo
+        ? await api.put(`/todos/${editingTodo._id}`, payload)
+        : await api.post('/todos', payload);
       if (res.data.success) {
-        success('Task added');
+        success(editingTodo ? 'Task updated' : 'Task added');
         setIsModalOpen(false);
+        setEditingTodo(null);
         setFormData({
           title: '',
           dueDate: new Date().toISOString().slice(0, 10),
@@ -88,7 +104,7 @@ export default function TodoPage() {
         fetchTodos();
       }
     } catch (err) {
-      error('Failed to add task');
+      error('Failed to save task');
     } finally {
       setSaving(false);
     }
@@ -194,6 +210,13 @@ export default function TodoPage() {
                     </div>
 
                     <button
+                      onClick={(e) => openEditModal(todo, e)}
+                      className="p-1 text-[#697586] hover:text-[#2F5597] hover:bg-[#EEF2F8] rounded transition-colors opacity-0 group-hover:opacity-100"
+                      title="Edit task"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
                       onClick={(e) => handleDelete(todo._id, e)}
                       className="p-1 text-[#697586] hover:text-[#B84B4B] hover:bg-[#FDEFEF] rounded transition-colors opacity-0 group-hover:opacity-100"
                       title="Delete task"
@@ -216,11 +239,14 @@ export default function TodoPage() {
         )}
       </div>
 
-      {/* Add Task Modal */}
+      {/* Add/Edit Task Modal */}
       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="Add Task"
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditingTodo(null);
+        }}
+        title={editingTodo ? 'Edit Task' : 'Add Task'}
         maxWidth="max-w-md"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
