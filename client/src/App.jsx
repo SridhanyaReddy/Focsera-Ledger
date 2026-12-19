@@ -25,6 +25,7 @@ import ClientLedgerPage from './pages/Ledger/ClientLedgerPage';
 import TransactionsPage from './pages/Transactions/TransactionsPage';
 import ReportsPage from './pages/Reports/ReportsPage';
 import SettingsPage from './pages/Settings/SettingsPage';
+import RolesUsersTab from './components/settings/RolesUsersTab';
 import AuditsPage from './pages/Audits/AuditsPage';
 import FollowUpsPage from './pages/Projects/FollowUpsPage';
 import TodoPage from './pages/Todo/TodoPage';
@@ -84,6 +85,7 @@ function ProtectedLayout() {
             <Route path="/followups" element={<FollowUpsPage />} />
             <Route path="/todos" element={<TodoPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/roles-users" element={<RolesUsersTab />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

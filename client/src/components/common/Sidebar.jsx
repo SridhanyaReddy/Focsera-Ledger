@@ -16,6 +16,7 @@ import {
   CalendarClock,
   CheckSquare,
   Settings,
+  UserCog,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -56,6 +57,7 @@ const NAV_GROUPS = [
     title: 'COMPLIANCE & SYSTEM',
     items: [
       { name: 'System Audits', path: '/audits', icon: ShieldCheck },
+      { name: 'Roles & Users', path: '/roles-users', icon: UserCog },
       { name: 'Settings', path: '/settings', icon: Settings },
     ],
   },
